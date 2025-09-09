@@ -1,0 +1,22 @@
+# Database dependencies for GreenOps Copilot
+
+# Core
+SQLAlchemy==2.0.23
+alembic==1.13.1
+psycopg2-binary==2.9.9  # PostgreSQL adapter
+
+# SQLite (included in Python standard library)
+python-dotenv==1.0.1  # For loading environment variables
+
+# Database drivers
+asyncpg==0.29.0  # Async PostgreSQL driver
+aiosqlite==0.19.0  # Async SQLite driver
+
+# Development tools
+sqlalchemy2-stubs==0.0.2a35  # Type stubs for SQLAlchemy
+mypy==1.8.0  # For type checking
+
+# Testing
+pytest-asyncio==0.23.3
+pytest-postgresql==4.1.0
+pytest-xdist==3.5.0

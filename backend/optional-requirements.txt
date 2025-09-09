@@ -1,0 +1,2 @@
+# Optional dependencies that might require additional setup
+descope-py==1.5.0

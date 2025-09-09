@@ -1,0 +1,157 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope            String?
+  id_token         String? @db.Text
+  session_state    String?
+  user             User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  repositories  Repository[]
+  carbonReports CarbonReport[]
+  carbonGoals   CarbonGoal[]
+  
+  @@map("users")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model Repository {
+  id            String       @id @default(cuid())
+  name          String
+  fullName      String       @unique
+  description   String?
+  private       Boolean      @default(false)
+  url           String
+  defaultBranch String
+  language      String?
+  size          Int
+  forkCount     Int          @default(0)
+  stargazers    Int          @default(0)
+  watchers      Int          @default(0)
+  openIssues    Int          @default(0)
+  isArchived    Boolean      @default(false)
+  isTemplate    Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  pushedAt      DateTime?
+  ownerId       String
+  owner         User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  carbonReports CarbonReport[]
+  
+  @@map("repositories")
+}
+
+model CarbonReport {
+  id            String     @id @default(cuid())
+  timestamp     DateTime   @default(now())
+  emissions     Float      // in kgCO2e
+  energyUsed    Float      // in kWh
+  cpuTime       Int        // in seconds
+  memoryUsed    Int        // in MB
+  networkIn     Int        // in bytes
+  networkOut    Int        // in bytes
+  storageUsed   Int        // in bytes
+  userId        String
+  repositoryId  String
+  commitHash    String?
+  branch        String?
+  pullRequestId String?
+  workflowRunId String?
+  metadata      Json?      // Additional metadata
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repository    Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  optimizations CarbonOptimization[]
+  
+  @@map("carbon_reports")
+  @@index([timestamp])
+  @@index([userId])
+  @@index([repositoryId])
+  @@index([commitHash])
+}
+
+model CarbonOptimization {
+  id               String         @id @default(cuid())
+  reportId         String
+  timestamp        DateTime       @default(now())
+  issueTitle       String
+  issueBody        String         @db.Text
+  issueUrl         String
+  optimizationType String         // 'code', 'infrastructure', 'dependencies', 'workflow'
+  severity         String         // 'low', 'medium', 'high', 'critical'
+  potentialSavings Float          // in kgCO2e
+  status           String         @default("open") // 'open', 'in_progress', 'resolved', 'wont_fix'
+  resolvedAt       DateTime?
+  resolvedBy       String?
+  report           CarbonReport   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  
+  @@map("carbon_optimizations")
+  @@index([timestamp])
+  @@index([reportId])
+  @@index([optimizationType])
+  @@index([severity])
+  @@index([status])
+}
+
+model CarbonGoal {
+  id                String   @id @default(cuid())
+  userId            String
+  targetDate        DateTime
+  targetReduction   Float    // percentage reduction (0-100)
+  currentReduction  Float    @default(0)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("carbon_goals")
+  @@index([userId])
+  @@index([isActive])
+}
